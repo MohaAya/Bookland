@@ -42,7 +42,7 @@ struct DocumentToolsView: View {
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             } else {
-                                Text("Choose a PDF to enable page export, splitting, or DOCX conversion.")
+                                Text("Choose a PDF to enable page export, splitting, size reduction, or DOCX conversion.")
                                     .font(.callout)
                                     .foregroundStyle(.secondary)
                             }
@@ -72,6 +72,10 @@ struct DocumentToolsView: View {
                             Button("Save split PDF…", action: splitPDF)
                                 .disabled(sourceURL == nil || isWorking)
                         }
+                    }
+
+                    toolCard(icon: "arrow.down.right.and.arrow.up.left", title: "Reduce file size", description: "Make a smaller copy that fits the size you choose. Text stays untouched, and pictures are reduced only as much as needed.") {
+                        ReduceSizeControls(sourceURL: sourceURL)
                     }
 
                     toolCard(icon: "arrow.triangle.merge", title: "Combine PDF files", description: "Select several PDFs and combine them into one document in the order shown below.") {
