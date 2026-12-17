@@ -6,11 +6,16 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-13]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Build app
-        run: cd macos && ./make-app.sh 2>&1 && codesign --force --deep --sign - BookLand.app && codesign -v BookLand.app && file BookLand.app/Contents/MacOS/BookLand && ditto -c -k --keepParent BookLand.app ../BookLand-app.zip && shasum -a 256 ../BookLand-app.zip
+        run: cd macos && sed 's/$(uname -m)/arm64/' make-app.sh > /tmp/make-arm.sh && zsh /tmp/make-arm.sh 2>&1 && codesign --force --deep --sign - BookLand.app && codesign -v BookLand.app && file BookLand.app/Contents/MacOS/BookLand && ditto -c -k --keepParent BookLand.app ../BookLand-app.zip && shasum -a 256 ../BookLand-app.zip
       - name: Test PDFs
         run: |
           python3 -m venv v && v/bin/pip -q install pymupdf pikepdf reportlab pillow numpy
@@ -19,12 +24,12 @@ jobs:
           sed -n '/^extension Notification.Name/,$p' macos/Sources/BookLandApp/BookLandApp.swift > s/Names.swift && sed -i '' '1i\
           import Foundation
           ' s/Names.swift
-          xcrun swiftc -O -target arm64-apple-macosx14.0 s/*.swift -o check -framework SwiftUI -framework AppKit -framework PDFKit
+          xcrun swiftc -O -target $(uname -m)-apple-macosx13.0 s/*.swift -o check -framework SwiftUI -framework AppKit -framework PDFKit
           ./check gen result
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: result
+          name: result-${{ matrix.os }}
           path: |
             BookLand-app.zip
             gen
