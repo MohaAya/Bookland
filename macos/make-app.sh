@@ -8,6 +8,7 @@ MODULE_CACHE="${BUILD_ROOT}/ModuleCache"
 mkdir -p "${MODULE_CACHE}"
 
 xcrun swiftc \
+  -O \
   -sdk "$(xcrun --show-sdk-path)" \
   -target "$(uname -m)-apple-macosx13.0" \
   -module-cache-path "${MODULE_CACHE}" \

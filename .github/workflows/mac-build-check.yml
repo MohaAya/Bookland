@@ -1,0 +1,31 @@
+name: Mac build check
+on:
+  push:
+    branches: [temp/mac-build-check]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build app
+        run: cd macos && ./make-app.sh 2>&1 && codesign --force --deep --sign - BookLand.app && codesign -v BookLand.app && file BookLand.app/Contents/MacOS/BookLand && ditto -c -k --keepParent BookLand.app ../BookLand-app.zip && shasum -a 256 ../BookLand-app.zip
+      - name: Test PDFs
+        run: |
+          python3 -m venv v && v/bin/pip -q install pymupdf pikepdf reportlab pillow numpy
+          mkdir gen result && v/bin/python ci/gen.py
+          mkdir s && cp macos/Sources/BookLandApp/*.swift s/ && rm s/BookLandApp.swift && cp ci/main.swift s/
+          sed -n '/^extension Notification.Name/,$p' macos/Sources/BookLandApp/BookLandApp.swift > s/Names.swift && sed -i '' '1i\
+          import Foundation
+          ' s/Names.swift
+          xcrun swiftc -O -target arm64-apple-macosx14.0 s/*.swift -o check -framework SwiftUI -framework AppKit -framework PDFKit
+          ./check gen result
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: result
+          path: |
+            BookLand-app.zip
+            gen
+            result
